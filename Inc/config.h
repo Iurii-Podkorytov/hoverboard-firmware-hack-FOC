@@ -524,6 +524,23 @@
 #endif
 // ######################## END OF VARIANT_USART SETTINGS #########################
 
+// ################################# HALL_TEST SETTINGS ##############################
+// Hall-to-phase mapping test build (env VARIANT_USART_HALL_TEST), driven by
+// mainboard env mainboard_hall_test. Open-loop voltage mode so a wrong mapping
+// cannot run away, no measured-speed inversion so the sign is honest, low
+// current limits. The hall order is chosen at runtime by the command's flags
+// (CMD_FLAG_HALL_PERM_*, util.h). Never fly this on the robot.
+#ifdef HALL_TEST
+  #undef  CTRL_MOD_REQ
+  #define CTRL_MOD_REQ    VLT_MODE
+  #undef  N_MOT_MEAS_INVERT
+  #undef  I_MOT_MAX
+  #define I_MOT_MAX       5
+  #undef  I_DC_MAX
+  #define I_DC_MAX        7
+#endif
+// ############################### END OF HALL_TEST SETTINGS #########################
+
 
 
 // ################################# VARIANT_NUNCHUK SETTINGS ############################
