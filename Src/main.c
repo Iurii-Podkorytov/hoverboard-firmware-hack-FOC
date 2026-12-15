@@ -544,6 +544,10 @@ int main(void) {
         Feedback.batVoltage	    = (int16_t)batVoltageCalib;
         Feedback.boardTemp	    = (int16_t)board_temp_deg_c;
         Feedback.errCodes       = (uint16_t)(rtY_Left.z_errCode | (rtY_Right.z_errCode << 8));
+        #ifdef HALL_TEST
+        Feedback.cmd1           = left_dc_curr;     // A*100, see util.h HALL_TEST
+        Feedback.cmd2           = right_dc_curr;
+        #endif
 
         #if defined(FEEDBACK_SERIAL_USART2)
           if(__HAL_DMA_GET_COUNTER(huart2.hdmatx) == 0) {
@@ -560,6 +564,9 @@ int main(void) {
         #if defined(FEEDBACK_SERIAL_USART3)
           if(__HAL_DMA_GET_COUNTER(huart3.hdmatx) == 0) {
             Feedback.cmdLed     = (uint16_t)sideboard_leds_R;
+            #ifdef HALL_TEST
+            Feedback.cmdLed     = (uint16_t)(HALL_TEST_MARKER | hallPerm);
+            #endif
             Feedback.checksum   = (uint16_t)(Feedback.start ^ Feedback.cmd1 ^ Feedback.cmd2 ^ Feedback.speedR_meas ^ Feedback.speedL_meas
 #ifdef ENABLE_ODOMETRY
                                            ^ Feedback.wheelR_cnt ^ Feedback.wheelL_cnt

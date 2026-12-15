@@ -71,6 +71,18 @@ static uint8_t enableFin    = 0;
 
 volatile uint8_t motErrClearReq = 0;    // set by usart_process_command (CMD_FLAG_CLEAR_MOTOR_ERR)
 
+#ifdef HALL_TEST
+// Hall order fed to the controller: hallA/B/C = read[HALL_PERM[i][0..2]],
+// where read = {U, V, W} as the pins in defines.h. Index 0 = defines.h as is.
+volatile uint8_t hallPerm = 0;
+static const uint8_t HALL_PERM[6][3] = {{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};
+static void hallPermute(uint8_t *u, uint8_t *v, uint8_t *w) {
+  const uint8_t in[3] = {*u, *v, *w};
+  const uint8_t *p = HALL_PERM[hallPerm];
+  *u = in[p[0]]; *v = in[p[1]]; *w = in[p[2]];
+}
+#endif
+
 /* Clear one motor's latched diagnostics error (F02_Diagnostics in
  * BLDC_controller.c). The stall bit (z_errCode & 4) is OR'd back into its own
  * raw condition through UnitDelay_DSTATE_e, so it never dequalifies on its
@@ -236,6 +248,9 @@ void DMA1_Channel1_IRQHandler(void) {
     uint8_t hall_ul = !(LEFT_HALL_U_PORT->IDR & LEFT_HALL_U_PIN);
     uint8_t hall_vl = !(LEFT_HALL_V_PORT->IDR & LEFT_HALL_V_PIN);
     uint8_t hall_wl = !(LEFT_HALL_W_PORT->IDR & LEFT_HALL_W_PIN);
+    #ifdef HALL_TEST
+    hallPermute(&hall_ul, &hall_vl, &hall_wl);
+    #endif
 
     /* Set motor inputs here */
     rtU_Left.b_motEna     = enableFin;
@@ -290,6 +305,9 @@ void DMA1_Channel1_IRQHandler(void) {
     uint8_t hall_ur = !(RIGHT_HALL_U_PORT->IDR & RIGHT_HALL_U_PIN);
     uint8_t hall_vr = !(RIGHT_HALL_V_PORT->IDR & RIGHT_HALL_V_PIN);
     uint8_t hall_wr = !(RIGHT_HALL_W_PORT->IDR & RIGHT_HALL_W_PIN);
+    #ifdef HALL_TEST
+    hallPermute(&hall_ur, &hall_vr, &hall_wr);
+    #endif
 
     /* Set motor inputs here */
     rtU_Right.b_motEna      = enableFin;

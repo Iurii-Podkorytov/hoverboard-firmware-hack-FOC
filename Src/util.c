@@ -1299,6 +1299,12 @@ void usart_process_command(SerialCommand *command_in, SerialCommand *command_out
       if (command_in->flags & CMD_FLAG_CLEAR_MOTOR_ERR) {
         motErrClearReq = 1;             // Serviced in the motor control ISR (bldc.c)
       }
+      #ifdef HALL_TEST
+      {
+        uint8_t perm = (uint8_t)((command_in->flags & CMD_FLAG_HALL_PERM_MASK) >> CMD_FLAG_HALL_PERM_SHIFT);
+        if (perm < 6) hallPerm = perm;
+      }
+      #endif
       if (usart_idx == 2) {             // Sideboard USART2
         #ifdef CONTROL_SERIAL_USART2
         timeoutFlgSerial_L = 0;         // Clear timeout flag

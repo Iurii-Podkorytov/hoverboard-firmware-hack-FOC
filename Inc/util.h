@@ -50,6 +50,16 @@
 // otherwise only clears on a power cycle. Serviced in bldc.c's ISR.
 #define CMD_FLAG_CLEAR_MOTOR_ERR  0x0001
 extern volatile uint8_t motErrClearReq;
+#ifdef HALL_TEST
+// SerialCommand.flags bits 8..10: hall permutation index 0..5 (HALL_PERM in
+// bldc.c), applied to both motors. The feedback echoes it in cmdLed as
+// HALL_TEST_MARKER | index, and reports DC link currents (A*100) in cmd1
+// (left motor) and cmd2 (right motor).
+#define CMD_FLAG_HALL_PERM_SHIFT  8
+#define CMD_FLAG_HALL_PERM_MASK   0x0700
+#define HALL_TEST_MARKER          0xA500
+extern volatile uint8_t hallPerm;
+#endif
 #if defined(SIDEBOARD_SERIAL_USART2) || defined(SIDEBOARD_SERIAL_USART3)
     typedef struct{
       uint16_t  start;
