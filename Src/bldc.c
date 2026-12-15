@@ -185,7 +185,11 @@ void DMA1_Channel1_IRQHandler(void) {
 
   // Disable PWM when current limit is reached (current chopping)
   // This is the Level 2 of current protection. The Level 1 should kick in first given by I_MOT_MAX
+#ifndef MOTOR_LEFT_ENA
+  if(1) {                                     // left channel off: bridge floats, no braking through a damaged stage
+#else
   if(ABS(curL_DC) > curDC_max || enable == 0) {
+#endif
     LEFT_TIM->BDTR &= ~TIM_BDTR_MOE;
   } else {
     LEFT_TIM->BDTR |= TIM_BDTR_MOE;

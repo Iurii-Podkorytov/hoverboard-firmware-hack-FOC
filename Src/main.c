@@ -547,6 +547,11 @@ int main(void) {
         #ifdef HALL_TEST
         Feedback.cmd1           = left_dc_curr;     // A*100, see util.h HALL_TEST
         Feedback.cmd2           = right_dc_curr;
+        #else
+        // Motor (q-axis) current, A*100: what I_MOT_MAX limits in VLT_MODE.
+        // The mainboard freezes its speed-loop integrator near the limit.
+        Feedback.cmd1           = (int16_t)((rtY_Left.iq  * 100) / (A2BIT_CONV << 4));  // iq is fixdt(1,16,4), like i_max
+        Feedback.cmd2           = (int16_t)((rtY_Right.iq * 100) / (A2BIT_CONV << 4));
         #endif
 
         #if defined(FEEDBACK_SERIAL_USART2)

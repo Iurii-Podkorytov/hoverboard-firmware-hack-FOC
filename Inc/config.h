@@ -150,14 +150,16 @@
 #define TRQ_MODE        3               // [-] TORQUE mode
 
 // Enable/Disable Motor
+#ifndef MOTOR_LEFT_OFF                   // env VARIANT_USART_LEFT_OFF: left (steer) channel off, its bridge floats (bldc.c)
 #define MOTOR_LEFT_ENA                  // [-] Enable LEFT motor.  Comment-out if this motor is not needed to be operational
+#endif
 #define MOTOR_RIGHT_ENA                 // [-] Enable RIGHT motor. Comment-out if this motor is not needed to be operational
 
 // Control selections
 //
 // VOLTAGE MODE. The coprocessors apply a q-axis voltage and do not regulate
 // speed; a single outer velocity PI per SIDE runs on the mainboard ESP32
-// (firmware/src/mainboard_fw/side_controller.h) and sends one voltage command
+// (firmware/mainboard/src/mainboard_fw/side_controller.h) and sends one voltage command
 // to both wheels on that side.
 //
 // WHY VOLTAGE RATHER THAN CURRENT
@@ -191,7 +193,7 @@
 // outer PI already holds position at zero command.
 #define CTRL_TYP_SEL    FOC_CTRL        // [-] Control type selection: COM_CTRL, SIN_CTRL, FOC_CTRL (default)
 #define CTRL_MOD_REQ    VLT_MODE        // [-] Control mode request: OPEN_MODE, VLT_MODE (default), SPD_MODE, TRQ_MODE. Note: SPD_MODE and TRQ_MODE are only available for CTRL_FOC!
-#define DIAG_ENA        0               // [-] Motor Diagnostics enable flag: 0 = Disabled, 1 = Enabled (default)
+#define DIAG_ENA        1               // [-] Motor Diagnostics enable flag: 0 = Disabled, 1 = Enabled (default). On: a lost hall must not drive blind into the current limit; the mainboard clears faults (CMD_FLAG_CLEAR_MOTOR_ERR)
 
 // Limitation settings
 //
@@ -226,12 +228,15 @@
 //   N_MOT_MEAS_INVERT below.
 //
 // The mainboard clamps its own output below full modulation
-// (SIDE_CTRL_V_MAX_V in side_controller.h, currently 19 V). That clamp is not a
-// free knob: it is DERIVED from MAX_WHEEL_RAD_S in mb_protocol.h, the single
-// platform speed ceiling. To slow the robot down, change that one constant -
-// not this file.
-#define I_MOT_MAX       18              // [A] Maximum single motor current limit (pure limit in VLT_MODE - see above)
-#define I_DC_MAX        20              // [A] Maximum stage2 DC Link current limit for Commutation and Sinusoidal types (This is the final current protection. Above this value, current chopping is applied. To avoid this make sure that I_DC_MAX = I_MOT_MAX + 2A)
+// (SIDE_CTRL_V_MAX_V in side_controller.h). That clamp is not a free knob: it
+// is DERIVED from MAX_THR in mb_protocol.h, the single platform speed ceiling.
+// To slow the robot down, change that one constant - not this file.
+//
+// I_MOT_MAX is mirrored as COPROC_I_MOT_MAX_A in mb_protocol.h: the mainboard
+// freezes its integrator while a motor sits near it. Raise only with current
+// data from the ground runs.
+#define I_MOT_MAX       15              // [A] Maximum single motor current limit (pure limit in VLT_MODE - see above)
+#define I_DC_MAX        17              // [A] Maximum stage2 DC Link current limit for Commutation and Sinusoidal types (This is the final current protection. Above this value, current chopping is applied. To avoid this make sure that I_DC_MAX = I_MOT_MAX + 2A)
 
 // ── N_MOT_MAX: MIRRORED ON THE MAINBOARD, KEEP THE TWO IN STEP ───────────────
 //
@@ -240,10 +245,8 @@
 // mainboard's speed ceiling stays below it. Change one, change both, and
 // reflash the coprocessors - the mainboard cannot detect a stale flash.
 //
-// IT IS IN THIS FIRMWARE'S HOT rpm. cf_speedCoef assumes 15 pole pairs and the
-// motors have 44, so everything n_mot touches reads 2.9333x high (see the
-// N_MOT_SCALE writeup in mb_protocol.h). 750 hot rpm is 26.8 TRUE rad/s,
-// 3.75 m/s.
+// In n_mot units: wheel rpm * GEAR_RATIO (mb_protocol.h). 750 is 26.2 wheel
+// rad/s, 3.7 m/s.
 //
 // THE ABSOLUTE REV LIMIT OF THE MACHINE. Set once from what the hardware can
 // stand; it is NOT derived from the mainboard speed ceiling and does not move
@@ -258,9 +261,9 @@
 //
 // static_asserts in side_controller.h bound it from both directions - the
 // software ceiling must stay 25% below it, and it must stay under what the
-// motor can reach on a full pack (~1200 hot rpm) or it is not a limit at all.
+// motor can reach on a full pack (~1200) or it is not a limit at all.
 // Raise it only if the mechanics genuinely tolerate more speed.
-#define N_MOT_MAX       750             // [rpm, HOT] Motor speed limit - enforced by '<S83>' back-calculation. See above.
+#define N_MOT_MAX       750             // [rpm] Motor speed limit - enforced by '<S83>' back-calculation. See above.
 
 // ── Zero-command idle (TRQ_MODE only) ────────────────────────────────────────
 //
