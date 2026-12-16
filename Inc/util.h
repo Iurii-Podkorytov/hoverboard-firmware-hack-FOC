@@ -50,6 +50,15 @@
 // otherwise only clears on a power cycle. Serviced in bldc.c's ISR.
 #define CMD_FLAG_CLEAR_MOTOR_ERR  0x0001
 extern volatile uint8_t motErrClearReq;
+#ifndef HALL_TEST
+// SerialCommand.flags bits 4..15: buzzer tone, Hz / 2 (0 = silent, up to
+// TONE_MAX_HZ). Set on every command by the mainboard's tune player; played
+// only while no warning beeps (main.c), so warnings keep priority.
+#define CMD_FLAG_TONE_SHIFT       4
+#define CMD_FLAG_TONE_MASK        0xFFF0
+#define TONE_MAX_HZ               7900
+extern volatile uint16_t cmdToneHz;
+#endif
 #ifdef HALL_TEST
 // SerialCommand.flags bits 8..10: hall permutation index 0..5 (HALL_PERM in
 // bldc.c), applied to both motors. The feedback echoes it in cmdLed as
