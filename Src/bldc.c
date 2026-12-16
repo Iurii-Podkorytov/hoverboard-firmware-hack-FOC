@@ -63,6 +63,10 @@ uint8_t buzzerFreq          = 0;
 uint8_t buzzerPattern       = 0;
 uint8_t buzzerCount         = 0;
 volatile uint32_t buzzerTimer = 0;
+// Fine-pitch tone (Pi tunes): phase accumulator, the pin toggles on each wrap,
+// so the tone is PWM_FREQ * inc / 2^33 Hz. 0 = use the buzzerFreq beeps.
+volatile uint32_t buzzerToneInc = 0;
+static uint32_t   buzzerPhase   = 0;
 static uint8_t  buzzerPrev  = 0;
 static uint8_t  buzzerIdx   = 0;
 
@@ -70,6 +74,7 @@ uint8_t        enable       = 0;        // initially motors are disabled for SAF
 static uint8_t enableFin    = 0;
 
 volatile uint8_t motErrClearReq = 0;    // set by usart_process_command (CMD_FLAG_CLEAR_MOTOR_ERR)
+volatile uint16_t cmdToneHz = 0;       // set by usart_process_command (CMD_FLAG_TONE_*)
 
 #ifdef HALL_TEST
 // Hall order fed to the controller: hallA/B/C = read[HALL_PERM[i][0..2]],
@@ -199,7 +204,12 @@ void DMA1_Channel1_IRQHandler(void) {
 
   // Create square wave for buzzer and more
   buzzerTimer++;
-  if (buzzerFreq != 0 && (buzzerTimer / 5000) % (buzzerPattern + 1) == 0) {
+  if (buzzerToneInc != 0) {
+    const uint32_t prev = buzzerPhase;
+    buzzerPhase += buzzerToneInc;
+    if (buzzerPhase < prev) HAL_GPIO_TogglePin(BUZZER_PORT, BUZZER_PIN);
+    buzzerPrev = 1;
+  } else if (buzzerFreq != 0 && (buzzerTimer / 5000) % (buzzerPattern + 1) == 0) {
     if (buzzerPrev == 0) {
       buzzerPrev = 1;
       if (++buzzerIdx > (buzzerCount + 2)) {    // pause 2 periods

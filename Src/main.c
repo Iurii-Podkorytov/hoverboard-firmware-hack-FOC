@@ -104,6 +104,16 @@ extern volatile uint16_t pwm_captured_ch2_value;
 //------------------------------------------------------------------------
 uint8_t backwardDrive;
 extern volatile uint32_t buzzerTimer;
+extern volatile uint32_t buzzerToneInc;
+
+#ifndef HALL_TEST
+// Tone Hz -> bldc.c phase increment: PWM_FREQ * inc / 2^33 = hz.
+static uint32_t toneHzToInc(uint16_t hz) {
+  if (hz == 0) return 0;
+  if (hz > TONE_MAX_HZ) hz = TONE_MAX_HZ;
+  return (uint32_t)(((uint64_t)hz << 33) / PWM_FREQ);
+}
+#endif
 volatile uint32_t main_loop_counter;
 int16_t batVoltageCalib;         // global variable for calibrated battery voltage
 int16_t board_temp_deg_c;        // global variable for calibrated temperature in degrees Celsius
@@ -586,6 +596,7 @@ int main(void) {
     poweroffPressCheck();
 
     // ####### BEEP AND EMERGENCY POWEROFF #######
+    uint32_t toneInc = 0;  // Pi tune, set only when nothing warns
     if (TEMP_POWEROFF_ENABLE && board_temp_deg_c >= TEMP_POWEROFF && speedAvgAbs < 20){  // poweroff before mainboard burns OR low bat 3
       #if defined(DEBUG_SERIAL_USART2) || defined(DEBUG_SERIAL_USART3)
         printf("Powering off, temperature is too high\r\n");
@@ -617,7 +628,11 @@ int main(void) {
     } else {  // do not beep
       beepCount(0, 0, 0);
       backwardDrive = 0;
+      #ifndef HALL_TEST
+      toneInc = toneHzToInc(cmdToneHz);  // only here: any warning above wins
+      #endif
     }
+    buzzerToneInc = toneInc;
 
 
     inactivity_timeout_counter++;
